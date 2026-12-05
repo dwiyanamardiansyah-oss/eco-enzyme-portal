@@ -1,0 +1,6 @@
+{
+  "name": "Portal Manajemen Eco-Enzyme Warga Terpadu",
+  "description": "Sistem informasi terbuka untuk pengelolaan sampah organik, fermentasi eco-enzyme, pemanenan, stok warga, dan penyaluran lingkungan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
