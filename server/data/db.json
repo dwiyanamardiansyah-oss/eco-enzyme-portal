@@ -10,7 +10,7 @@
       "environmentalDistributions": 2,
       "inventoryTransactions": 4,
       "educationGuides": 7,
-      "auditLogs": 9
+      "auditLogs": 10
     }
   },
   "users": [
@@ -536,6 +536,17 @@
       "entityId": "rere@0.m",
       "details": "Admin Utama berhasil masuk ke sistem.",
       "createdAt": "2026-12-05T05:16:02.249Z"
+    },
+    {
+      "id": 9,
+      "actorId": null,
+      "actorName": "Admin Utama",
+      "actorRole": "admin",
+      "action": "LOGIN",
+      "entityType": "auth",
+      "entityId": "rere@i.n",
+      "details": "Admin Utama berhasil masuk ke sistem.",
+      "createdAt": "2026-12-05T06:01:39.440Z"
     }
   ]
 }
