@@ -38,6 +38,7 @@ function createInitialSeedState(): DatabaseState {
         environmentalDistributions: 2,
         inventoryTransactions: 4,
         educationGuides: 7,
+        customTools: 1,
         auditLogs: 3,
       },
     },
@@ -477,6 +478,7 @@ function createInitialSeedState(): DatabaseState {
         createdAt: isoDateTimeDaysOffset(-4),
       },
     ],
+    customTools: [],
   };
 }
 
@@ -493,7 +495,20 @@ function ensureDbFile(): void {
 export function readState(): DatabaseState {
   ensureDbFile();
   const raw = fs.readFileSync(DB_FILE, 'utf8');
-  return JSON.parse(raw) as DatabaseState;
+  const parsed = JSON.parse(raw) as DatabaseState;
+  if (!Array.isArray(parsed.customTools)) {
+    parsed.customTools = [];
+  }
+  if (typeof parsed.meta.nextIds.customTools !== 'number') {
+    const maxId = parsed.customTools.reduce((m, t) => Math.max(m, t.id), 0);
+    parsed.meta.nextIds.customTools = maxId + 1;
+  }
+  for (const b of parsed.batches) {
+    if (!b.barcode) {
+      b.barcode = `ECO-${b.batchCode}`;
+    }
+  }
+  return parsed;
 }
 
 let txQueue: Promise<unknown> = Promise.resolve();

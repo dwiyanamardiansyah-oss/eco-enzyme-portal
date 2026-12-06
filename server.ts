@@ -76,7 +76,7 @@ function toCsv(headers: string[], rows: unknown[][]): string {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   // =========================================================================
   // AUTH ROUTES
@@ -386,6 +386,194 @@ async function startServer() {
     res.json({ guides });
   });
 
+  app.get('/api/public/education/tools', (_req, res) => {
+    const state = readState();
+    const tools = (state.customTools || []).slice().sort((a, b) => b.id - a.id);
+    res.json({ tools });
+  });
+
+  app.post(
+    '/api/public/education/tools',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const name = String(req.body?.name || '').trim();
+        const category = String(req.body?.category || 'Alat Fermentasi').trim();
+        const capacityOrSpec = String(req.body?.capacityOrSpec || '').trim();
+        const description = String(req.body?.description || '').trim();
+        const imageDataUrl = String(req.body?.imageDataUrl || '').trim();
+        const authorName = String(
+          req.body?.authorName || req.auth?.fullName || 'Admin Utama'
+        ).trim();
+
+        if (name.length < 2) {
+          throw new HttpError(400, 'Nama alat eco-enzyme wajib diisi (minimal 2 karakter).');
+        }
+        if (description.length < 5) {
+          throw new HttpError(
+            400,
+            'Informasi atau cara penggunaan alat wajib diisi (minimal 5 karakter).'
+          );
+        }
+        if (
+          imageDataUrl &&
+          !imageDataUrl.startsWith('data:image/') &&
+          !imageDataUrl.startsWith('http://') &&
+          !imageDataUrl.startsWith('https://') &&
+          !imageDataUrl.startsWith('/')
+        ) {
+          throw new HttpError(400, 'Format foto alat tidak valid.');
+        }
+
+        const created = await withTransaction((draft) => {
+          if (!Array.isArray(draft.customTools)) draft.customTools = [];
+          const id = draft.meta.nextIds.customTools ?? 1;
+          draft.meta.nextIds.customTools = id + 1;
+          const now = new Date().toISOString();
+          const tool = {
+            id,
+            name,
+            category: category || 'Alat Fermentasi',
+            capacityOrSpec,
+            description,
+            imageDataUrl,
+            authorName: authorName || req.auth?.fullName || 'Admin Utama',
+            createdAt: now,
+            updatedAt: now,
+          };
+          draft.customTools.push(tool);
+
+          appendAuditLog(draft, {
+            actorId: req.auth?.userId || null,
+            actorName: req.auth?.fullName || 'Admin Utama',
+            actorRole: 'admin',
+            action: 'CREATE_CUSTOM_TOOL',
+            entityType: 'custom_tool',
+            entityId: String(id),
+            details: `Admin Utama menambahkan foto & info alat eco-enzyme "${name}".`,
+          });
+
+          return tool;
+        });
+
+        res.status(201).json({ tool: created });
+      } catch (err) {
+        if (err instanceof HttpError) {
+          return res.status(err.status).json({ error: err.message });
+        }
+        console.error('Create custom tool error:', err);
+        res.status(500).json({ error: 'Gagal menyimpan informasi alat eco-enzyme.' });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/public/education/tools/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const id = Number(req.params.id);
+        const updated = await withTransaction((draft) => {
+          const tool = (draft.customTools || []).find((t) => t.id === id);
+          if (!tool) {
+            throw new HttpError(404, 'Data alat tidak ditemukan.');
+          }
+          if (req.body?.name !== undefined) {
+            const nextName = String(req.body.name).trim();
+            if (nextName.length < 2) throw new HttpError(400, 'Nama alat minimal 2 karakter.');
+            tool.name = nextName;
+          }
+          if (req.body?.category !== undefined) {
+            tool.category = String(req.body.category).trim() || 'Alat Fermentasi';
+          }
+          if (req.body?.capacityOrSpec !== undefined) {
+            tool.capacityOrSpec = String(req.body.capacityOrSpec).trim();
+          }
+          if (req.body?.description !== undefined) {
+            const nextDesc = String(req.body.description).trim();
+            if (nextDesc.length < 5) throw new HttpError(400, 'Informasi alat minimal 5 karakter.');
+            tool.description = nextDesc;
+          }
+          if (req.body?.imageDataUrl !== undefined) {
+            const img = String(req.body.imageDataUrl).trim();
+            if (
+              img &&
+              !img.startsWith('data:image/') &&
+              !img.startsWith('http://') &&
+              !img.startsWith('https://') &&
+              !img.startsWith('/')
+            ) {
+              throw new HttpError(400, 'Format foto alat tidak valid.');
+            }
+            tool.imageDataUrl = img;
+          }
+          if (req.body?.authorName !== undefined) {
+            tool.authorName = String(req.body.authorName).trim() || req.auth?.fullName || 'Admin Utama';
+          }
+          tool.updatedAt = new Date().toISOString();
+
+          appendAuditLog(draft, {
+            actorId: req.auth?.userId || null,
+            actorName: req.auth?.fullName || 'Admin Utama',
+            actorRole: 'admin',
+            action: 'UPDATE_CUSTOM_TOOL',
+            entityType: 'custom_tool',
+            entityId: String(id),
+            details: `Admin Utama memperbarui info alat eco-enzyme "${tool.name}".`,
+          });
+
+          return tool;
+        });
+
+        res.json({ tool: updated });
+      } catch (err) {
+        if (err instanceof HttpError) {
+          return res.status(err.status).json({ error: err.message });
+        }
+        console.error('Update custom tool error:', err);
+        res.status(500).json({ error: 'Gagal memperbarui informasi alat eco-enzyme.' });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/public/education/tools/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const id = Number(req.params.id);
+        await withTransaction((draft) => {
+          if (!Array.isArray(draft.customTools)) draft.customTools = [];
+          const idx = draft.customTools.findIndex((t) => t.id === id);
+          if (idx === -1) {
+            throw new HttpError(404, 'Data alat tidak ditemukan.');
+          }
+          const [removed] = draft.customTools.splice(idx, 1);
+          appendAuditLog(draft, {
+            actorId: req.auth?.userId || null,
+            actorName: req.auth?.fullName || 'Admin Utama',
+            actorRole: 'admin',
+            action: 'DELETE_CUSTOM_TOOL',
+            entityType: 'custom_tool',
+            entityId: String(id),
+            details: `Admin Utama menghapus data alat eco-enzyme "${removed.name}".`,
+          });
+        });
+
+        res.json({ ok: true });
+      } catch (err) {
+        if (err instanceof HttpError) {
+          return res.status(err.status).json({ error: err.message });
+        }
+        console.error('Delete custom tool error:', err);
+        res.status(500).json({ error: 'Gagal menghapus informasi alat eco-enzyme.' });
+      }
+    }
+  );
+
   app.post('/api/public/requests', async (req, res) => {
     try {
       const citizenName = String(req.body?.citizenName || '').trim();
@@ -537,74 +725,6 @@ async function startServer() {
     }
   });
 
-  app.post('/api/public/tickets/lookup', (req, res) => {
-    const ticketCode = String(req.body?.ticketCode || '').trim().toUpperCase();
-    const whatsapp = String(req.body?.whatsapp || '').trim();
-
-    if (!ticketCode || !whatsapp) {
-      return res.status(400).json({ error: 'Kode tiket dan nomor WhatsApp wajib diisi.' });
-    }
-
-    const normalizedInputPhone = normalizePhoneDigits(whatsapp);
-    if (normalizedInputPhone.length < 9) {
-      return res.status(400).json({ error: 'Format nomor WhatsApp tidak valid.' });
-    }
-
-    const state = readState();
-    const reqMatch = state.citizenRequests.find(
-      (r) =>
-        r.ticketCode.toUpperCase() === ticketCode &&
-        normalizePhoneDigits(r.whatsapp) === normalizedInputPhone
-    );
-
-    if (reqMatch) {
-      return res.json({
-        found: true,
-        kind: 'request',
-        ticket: {
-          ticketCode: reqMatch.ticketCode,
-          citizenName: reqMatch.citizenName,
-          areaName: reqMatch.areaName,
-          requestedLiters: reqMatch.requestedLiters,
-          purpose: reqMatch.purpose,
-          status: reqMatch.status,
-          operatorNote: reqMatch.operatorNote,
-          createdAt: reqMatch.createdAt,
-          updatedAt: reqMatch.updatedAt,
-        },
-      });
-    }
-
-    const depMatch = state.wasteDeposits.find(
-      (d) =>
-        d.ticketCode.toUpperCase() === ticketCode &&
-        normalizePhoneDigits(d.whatsapp) === normalizedInputPhone
-    );
-
-    if (depMatch) {
-      const loc = state.locationsOrContainers.find((l) => l.id === depMatch.locationId);
-      return res.json({
-        found: true,
-        kind: 'deposit',
-        ticket: {
-          ticketCode: depMatch.ticketCode,
-          citizenName: depMatch.citizenName,
-          locationName: loc ? loc.name : 'Pos Pengumpulan',
-          weightKg: depMatch.weightKg,
-          wasteType: depMatch.wasteType,
-          status: depMatch.status,
-          verificationNote: depMatch.verificationNote,
-          createdAt: depMatch.createdAt,
-          updatedAt: depMatch.updatedAt,
-        },
-      });
-    }
-
-    return res.status(404).json({
-      error: 'Tiket tidak ditemukan atau nomor WhatsApp tidak cocok dengan data pengajuan.',
-    });
-  });
-
   // =========================================================================
   // OPERATOR ROUTES (OPERATOR + ADMIN)
   // =========================================================================
@@ -706,6 +826,7 @@ async function startServer() {
         if (draft.batches.some((b) => b.batchCode.toUpperCase() === batchCode)) {
           throw new HttpError(409, `Kode batch ${batchCode} sudah digunakan.`);
         }
+        const barcode = `ECO-${batchCode}`;
 
         const now = new Date().toISOString();
         const daysRemaining = computeDaysRemaining(estimatedHarvestDate);
@@ -714,6 +835,7 @@ async function startServer() {
         const batch = {
           id,
           batchCode,
+          barcode,
           locationId,
           containerId,
           operatorId: req.auth!.userId || null,
@@ -738,14 +860,19 @@ async function startServer() {
           action: 'CREATE_BATCH',
           entityType: 'batch',
           entityId: batchCode,
-          details: `Membuat batch ${batchCode} (${batch.organicWasteKg} kg sampah, ${molassesKg} kg gula, ${waterLiters} L air). Estimasi panen ${estimatedHarvestDate}.`,
+          details: `Membuat batch ${batchCode} dengan barcode ${barcode} (${batch.organicWasteKg} kg sampah, ${molassesKg} kg gula, ${waterLiters} L air). Estimasi panen ${estimatedHarvestDate}.`,
         });
+
+        const daysElapsed = computeDaysElapsed(startDate);
+        const progressPercent = Math.min(100, Math.max(0, Math.round((daysElapsed / 90) * 100)));
 
         return {
           ...batch,
           locationName: loc.name,
           containerName: cont.name,
           daysRemaining,
+          daysElapsed,
+          progressPercent,
         };
       });
 
@@ -798,6 +925,40 @@ async function startServer() {
         return res.status(err.status).json({ error: err.message });
       }
       res.status(500).json({ error: 'Gagal memperbarui status batch.' });
+    }
+  });
+
+  app.delete('/api/operator/batches/:id', requireAuth, requireRole('operator', 'admin'), async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = Number(req.params.id);
+      await withTransaction((draft) => {
+        const idx = draft.batches.findIndex((b) => b.id === id);
+        if (idx === -1) {
+          throw new HttpError(404, 'Batch tidak ditemukan.');
+        }
+        const target = draft.batches[idx];
+        if (target.status === 'Sudah Dipanen') {
+          throw new HttpError(400, 'Batch yang sudah dipanen dan masuk ke stok tidak dapat dihapus.');
+        }
+        draft.batches.splice(idx, 1);
+
+        appendAuditLog(draft, {
+          actorId: req.auth!.userId || null,
+          actorName: req.auth!.fullName,
+          actorRole: req.auth!.role,
+          action: 'DELETE_BATCH',
+          entityType: 'batch',
+          entityId: target.batchCode,
+          details: `Menghapus catatan batch ${target.batchCode}.`,
+        });
+      });
+
+      res.json({ ok: true });
+    } catch (err) {
+      if (err instanceof HttpError) {
+        return res.status(err.status).json({ error: err.message });
+      }
+      res.status(500).json({ error: 'Gagal menghapus catatan batch.' });
     }
   });
 
@@ -1561,6 +1722,7 @@ async function startServer() {
       const title = String(req.body?.title || '').trim();
       const summary = String(req.body?.summary || '').trim();
       const content = String(req.body?.content || '').trim();
+      const imageUrl = String(req.body?.imageUrl || '').trim();
       const sortOrder = Number(req.body?.sortOrder || 1);
 
       if (category.length < 2 || title.length < 3 || summary.length < 5 || content.length < 10) {
@@ -1582,6 +1744,7 @@ async function startServer() {
           title,
           summary,
           content,
+          ...(imageUrl ? { imageUrl } : {}),
           sortOrder: Number.isFinite(sortOrder) ? sortOrder : id,
           isPublished: true,
           createdAt: now,
@@ -1620,6 +1783,7 @@ async function startServer() {
         if (req.body?.title !== undefined) guide.title = String(req.body.title).trim();
         if (req.body?.summary !== undefined) guide.summary = String(req.body.summary).trim();
         if (req.body?.content !== undefined) guide.content = String(req.body.content).trim();
+        if (req.body?.imageUrl !== undefined) guide.imageUrl = String(req.body.imageUrl).trim() || undefined;
         if (req.body?.sortOrder !== undefined) guide.sortOrder = Number(req.body.sortOrder);
         if (req.body?.isPublished !== undefined) guide.isPublished = Boolean(req.body.isPublished);
         guide.updatedAt = new Date().toISOString();
@@ -1688,6 +1852,7 @@ async function startServer() {
         [
           'ID',
           'Kode Batch',
+          'Barcode',
           'Lokasi',
           'Wadah',
           'Sampah Organik (kg)',
@@ -1703,6 +1868,7 @@ async function startServer() {
         state.batches.map((b) => [
           b.id,
           b.batchCode,
+          b.barcode || `ECO-${b.batchCode}`,
           locMap.get(b.locationId) || '-',
           locMap.get(b.containerId) || '-',
           b.organicWasteKg,

@@ -8,17 +8,18 @@ import {
   ScrollText,
   Plus,
   X,
+  Barcode,
 } from 'lucide-react';
 import { api, extractErrorMessage, formatDateId, formatNumber } from '../lib/api';
 import { DashboardLayout, type SidebarNavItem } from '../components/DashboardLayout';
 import { StatusLabel } from '../components/StatusLabel';
+import { BarcodeSvg } from '../components/BarcodeSvg';
 import type {
   BatchItem,
   CitizenRequestItem,
   DistributionItem,
   EnvironmentalAreaItem,
   InventoryTransactionItem,
-  LocationOrContainerItem,
   WasteDepositItem,
 } from '../types';
 
@@ -44,17 +45,7 @@ export function OperatorDashboardPage() {
   const [deposits, setDeposits] = useState<WasteDepositItem[]>([]);
   const [distributions, setDistributions] = useState<DistributionItem[]>([]);
   const [transactions, setTransactions] = useState<InventoryTransactionItem[]>([]);
-  const [locations, setLocations] = useState<LocationOrContainerItem[]>([]);
-  const [containers, setContainers] = useState<LocationOrContainerItem[]>([]);
   const [areas, setAreas] = useState<EnvironmentalAreaItem[]>([]);
-
-  // Modal: Create Batch
-  const [showNewBatch, setShowNewBatch] = useState(false);
-  const [newBatchLocationId, setNewBatchLocationId] = useState('');
-  const [newBatchContainerId, setNewBatchContainerId] = useState('');
-  const [newBatchWasteKg, setNewBatchWasteKg] = useState('6');
-  const [newBatchStartDate, setNewBatchStartDate] = useState(new Date().toISOString().slice(0, 10));
-  const [newBatchNotes, setNewBatchNotes] = useState('');
 
   // Modal: Harvest Batch
   const [harvestTarget, setHarvestTarget] = useState<BatchItem | null>(null);
@@ -86,8 +77,6 @@ export function OperatorDashboardPage() {
       setLoading(true);
       const [metaRes, batchRes, reqRes, depRes, distRes, txRes] = await Promise.all([
         api.get<{
-          locations: LocationOrContainerItem[];
-          containers: LocationOrContainerItem[];
           areas: EnvironmentalAreaItem[];
           currentStockLiters: number;
         }>('/operator/meta'),
@@ -100,8 +89,6 @@ export function OperatorDashboardPage() {
         ),
       ]);
 
-      setLocations(metaRes.data.locations);
-      setContainers(metaRes.data.containers);
       setAreas(metaRes.data.areas);
       setCurrentStock(txRes.data.currentStockLiters);
       setBatches(batchRes.data.batches);
@@ -110,12 +97,6 @@ export function OperatorDashboardPage() {
       setDistributions(distRes.data.distributions);
       setTransactions(txRes.data.transactions);
 
-      if (metaRes.data.locations.length > 0 && !newBatchLocationId) {
-        setNewBatchLocationId(String(metaRes.data.locations[0].id));
-      }
-      if (metaRes.data.containers.length > 0 && !newBatchContainerId) {
-        setNewBatchContainerId(String(metaRes.data.containers[0].id));
-      }
       if (metaRes.data.areas.length > 0 && !distAreaId) {
         setDistAreaId(String(metaRes.data.areas[0].id));
       }
@@ -124,7 +105,7 @@ export function OperatorDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [newBatchLocationId, newBatchContainerId, distAreaId]);
+  }, [distAreaId]);
 
   useEffect(() => {
     loadAll();
@@ -132,29 +113,6 @@ export function OperatorDashboardPage() {
 
   const showOk = (text: string) => setFeedback({ type: 'ok', text });
   const showErr = (err: unknown) => setFeedback({ type: 'err', text: extractErrorMessage(err) });
-
-  const handleCreateBatch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setFeedback(null);
-    try {
-      await api.post('/operator/batches', {
-        locationId: Number(newBatchLocationId),
-        containerId: Number(newBatchContainerId),
-        organicWasteKg: Number(newBatchWasteKg),
-        startDate: newBatchStartDate,
-        notes: newBatchNotes,
-      });
-      setShowNewBatch(false);
-      setNewBatchNotes('');
-      await loadAll();
-      showOk('Batch fermentasi baru berhasil dibuat dengan rasio 3:1:10 dan estimasi panen +90 hari.');
-    } catch (err) {
-      showErr(err);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleStatusChange = async (batchId: number, status: 'Fermentasi' | 'Siap Panen') => {
     setBusy(true);
@@ -287,11 +245,6 @@ export function OperatorDashboardPage() {
 
   const currentBreadcrumb = NAV_ITEMS.find((i) => i.id === activeTab)?.label || 'Dashboard';
 
-  // Live 3:1:10 calculation preview for new batch form
-  const previewWaste = Math.max(0, Number(newBatchWasteKg) || 0);
-  const previewMolasses = (previewWaste / 3).toFixed(2);
-  const previewWater = ((previewWaste / 3) * 10).toFixed(2);
-
   return (
     <DashboardLayout
       roleTitle="Panel Produksi & Stok"
@@ -319,18 +272,6 @@ export function OperatorDashboardPage() {
             <span className="sm:hidden">Stok</span>
             <span className="hidden sm:inline">Tambah Stok</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('batches');
-              setShowNewBatch(true);
-            }}
-            className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 min-h-[40px] text-xs font-semibold text-white bg-[#166534] hover:bg-[#14532D] rounded-lg whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Batch</span>
-            <span className="hidden sm:inline">Tambah Batch</span>
-          </button>
         </div>
       }
     >
@@ -351,36 +292,36 @@ export function OperatorDashboardPage() {
 
       {/* TAB: OVERVIEW */}
       {activeTab === 'overview' && (
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-5">
-              <p className="text-xs text-[#5A6B5F]">Stok Eco-Enzyme Tersedia</p>
-              <p className="mt-2 font-mono text-2xl font-bold text-[#166534] tabular-nums">
+        <div className="space-y-6 sm:space-y-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-3.5 sm:p-5">
+              <p className="text-[11px] sm:text-xs text-[#5A6B5F]">Stok Eco-Enzyme Tersedia</p>
+              <p className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-bold text-[#166534] tabular-nums">
                 {formatNumber(currentStock, 2)} L
               </p>
             </div>
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-5">
-              <p className="text-xs text-[#5A6B5F]">Batch Siap Panen</p>
-              <p className="mt-2 font-mono text-2xl font-bold text-[#B45309] tabular-nums">
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-3.5 sm:p-5">
+              <p className="text-[11px] sm:text-xs text-[#5A6B5F]">Batch Siap Panen</p>
+              <p className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-bold text-[#B45309] tabular-nums">
                 {batches.filter((b) => b.status === 'Siap Panen').length}
               </p>
             </div>
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-5">
-              <p className="text-xs text-[#5A6B5F]">Permintaan Menunggu</p>
-              <p className="mt-2 font-mono text-2xl font-bold text-[#17211B] tabular-nums">
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-3.5 sm:p-5">
+              <p className="text-[11px] sm:text-xs text-[#5A6B5F]">Permintaan Menunggu</p>
+              <p className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-bold text-[#17211B] tabular-nums">
                 {requests.filter((r) => r.status === 'Menunggu').length}
               </p>
             </div>
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-5">
-              <p className="text-xs text-[#5A6B5F]">Setoran Perlu Verifikasi</p>
-              <p className="mt-2 font-mono text-2xl font-bold text-[#17211B] tabular-nums">
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-3.5 sm:p-5">
+              <p className="text-[11px] sm:text-xs text-[#5A6B5F]">Setoran Perlu Verifikasi</p>
+              <p className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-bold text-[#17211B] tabular-nums">
                 {deposits.filter((d) => d.status === 'Menunggu').length}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-6 space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-4 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-base font-semibold">Batch Siap Panen</h2>
                 <button
@@ -426,7 +367,7 @@ export function OperatorDashboardPage() {
               )}
             </div>
 
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-6 space-y-4">
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-4 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-base font-semibold">Antrian Permintaan Warga</h2>
                 <button
@@ -478,133 +419,23 @@ export function OperatorDashboardPage() {
       {/* TAB: BATCHES */}
       {activeTab === 'batches' && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="font-display text-xl font-bold text-[#17211B]">
-                Manajemen Batch Fermentasi &amp; Pemanenan
-              </h1>
-              <p className="text-xs text-[#5A6B5F] mt-0.5">
-                Rasio 3:1:10 dan estimasi panen +90 hari dihitung otomatis saat batch dibuat.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowNewBatch((v) => !v)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs font-semibold text-white bg-[#166534] hover:bg-[#14532D] rounded-lg"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{showNewBatch ? 'Tutup Form' : 'Buat Batch Baru'}</span>
-            </button>
+          <div>
+            <h1 className="font-display text-xl font-bold text-[#17211B]">
+              Manajemen Batch Fermentasi &amp; Pemanenan
+            </h1>
+            <p className="text-xs text-[#5A6B5F] mt-0.5">
+              Penambahan batch eco-enzyme baru dilakukan langsung dari halaman Beranda utama.
+            </p>
           </div>
 
-          {showNewBatch && (
-            <form
-              onSubmit={handleCreateBatch}
-              className="bg-white border border-[#E2E8E1] rounded-xl p-6 space-y-4"
-            >
-              <h2 className="font-display text-base font-semibold">Tambah Batch Fermentasi Baru</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#3F4E44]">Lokasi Fermentasi</label>
-                  <select
-                    required
-                    value={newBatchLocationId}
-                    onChange={(e) => setNewBatchLocationId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#C5D3C4] rounded-lg"
-                  >
-                    {locations.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#3F4E44]">Wadah Fermentasi</label>
-                  <select
-                    required
-                    value={newBatchContainerId}
-                    onChange={(e) => setNewBatchContainerId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#C5D3C4] rounded-lg"
-                  >
-                    {containers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.capacityLiters} L)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#3F4E44]">
-                    Berat Sampah Organik (kg)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="0.3"
-                    step="0.1"
-                    value={newBatchWasteKg}
-                    onChange={(e) => setNewBatchWasteKg(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono border border-[#C5D3C4] rounded-lg"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#3F4E44]">Tanggal Mulai</label>
-                  <input
-                    type="date"
-                    required
-                    value={newBatchStartDate}
-                    onChange={(e) => setNewBatchStartDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono border border-[#C5D3C4] rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div className="p-3 bg-[#F1F6F2] border border-[#E2E8E1] rounded-lg text-xs text-[#3F4E44] flex flex-wrap gap-6 font-mono tabular-nums">
-                <span>Rasio Otomatis:</span>
-                <span>Sampah: {previewWaste} kg</span>
-                <span>Gula/Molase: {previewMolasses} kg</span>
-                <span>Air: {previewWater} L</span>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[#3F4E44]">Catatan Bahan (Opsional)</label>
-                <input
-                  type="text"
-                  value={newBatchNotes}
-                  onChange={(e) => setNewBatchNotes(e.target.value)}
-                  placeholder="Misal: Campuran kulit jeruk, nanas, dan sisa sayuran hijau"
-                  className="w-full px-3 py-2 text-sm border border-[#C5D3C4] rounded-lg"
-                />
-              </div>
-
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewBatch(false)}
-                  className="w-full sm:w-auto px-4 min-h-[42px] text-xs font-semibold border border-[#E2E8E1] rounded-lg"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full sm:w-auto px-4 min-h-[42px] text-xs font-semibold text-white bg-[#166534] hover:bg-[#14532D] rounded-lg"
-                >
-                  Simpan Batch
-                </button>
-              </div>
-            </form>
-          )}
-
           <div className="bg-white border border-[#E2E8E1] rounded-xl overflow-hidden">
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#E2E8E1]">
+            {/* Mobile & Tablet Card View */}
+            <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-4 md:p-4">
               {loading ? (
-                <div className="py-8 text-center text-sm text-[#5A6B5F]">Memuat batch...</div>
+                <div className="md:col-span-2 py-8 text-center text-sm text-[#5A6B5F]">Memuat batch...</div>
               ) : (
                 batches.map((b) => (
-                  <div key={b.id} className="p-4 space-y-3">
+                  <div key={b.id} className="p-4 space-y-3 md:border md:border-[#E2E8E1] md:rounded-xl md:bg-[#FAFBF9]/40">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <button
@@ -643,6 +474,14 @@ export function OperatorDashboardPage() {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDetailBatch(b)}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 text-xs font-semibold text-[#166534] bg-[#F1F6F2] border border-[#C5D3C4] rounded-lg hover:bg-[#DCFCE7]"
+                      >
+                        <Barcode className="w-3.5 h-3.5" />
+                        <span>Barcode</span>
+                      </button>
                       {b.status === 'Fermentasi' && (
                         <button
                           type="button"
@@ -666,23 +505,14 @@ export function OperatorDashboardPage() {
                           Panen
                         </button>
                       )}
-                      {b.status === 'Sudah Dipanen' && (
-                        <button
-                          type="button"
-                          onClick={() => setDetailBatch(b)}
-                          className="w-full min-h-[40px] px-3 text-xs font-medium text-[#47554B] border border-[#E2E8E1] rounded-lg"
-                        >
-                          Detail Batch
-                        </button>
-                      )}
                     </div>
                   </div>
                 ))
               )}
             </div>
 
-            {/* Desktop & Tablet Table View */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F1F6F2] border-b border-[#E2E8E1] text-xs font-semibold text-[#3F4E44]">
@@ -708,10 +538,13 @@ export function OperatorDashboardPage() {
                           <button
                             type="button"
                             onClick={() => setDetailBatch(b)}
-                            className="text-[#166534] hover:underline"
+                            className="text-[#166534] hover:underline block"
                           >
                             {b.batchCode}
                           </button>
+                          <span className="text-[11px] font-normal text-[#5A6B5F]">
+                            {b.barcode || `ECO-${b.batchCode}`}
+                          </span>
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="font-medium">{b.locationName}</div>
@@ -734,6 +567,14 @@ export function OperatorDashboardPage() {
                           <StatusLabel status={b.status} />
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => setDetailBatch(b)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#166534] bg-[#F1F6F2] border border-[#C5D3C4] rounded-md hover:bg-[#DCFCE7]"
+                          >
+                            <Barcode className="w-3.5 h-3.5" />
+                            <span>Barcode</span>
+                          </button>
                           {b.status === 'Fermentasi' && (
                             <button
                               type="button"
@@ -755,15 +596,6 @@ export function OperatorDashboardPage() {
                               className="px-2.5 py-1.5 text-xs font-semibold text-white bg-[#166534] hover:bg-[#14532D] rounded-md"
                             >
                               Panen
-                            </button>
-                          )}
-                          {b.status === 'Sudah Dipanen' && (
-                            <button
-                              type="button"
-                              onClick={() => setDetailBatch(b)}
-                              className="px-2.5 py-1.5 text-xs font-medium text-[#47554B] border border-[#E2E8E1] rounded-md"
-                            >
-                              Detail
                             </button>
                           )}
                         </td>
@@ -917,6 +749,13 @@ export function OperatorDashboardPage() {
                     </>
                   )}
                 </dl>
+                <div className="flex flex-col items-center justify-center p-4 bg-[#FAFBF9] border border-[#E2E8E1] rounded-xl">
+                  <BarcodeSvg
+                    value={detailBatch.barcode || `ECO-${detailBatch.batchCode}`}
+                    subtitle={`${detailBatch.locationName} · Estimasi Panen ${formatDateId(detailBatch.estimatedHarvestDate)}`}
+                    showDownload
+                  />
+                </div>
                 {detailBatch.notes && (
                   <div className="p-3 bg-[#F1F6F2] rounded-lg text-xs text-[#3F4E44]">
                     {detailBatch.notes}
@@ -947,10 +786,10 @@ export function OperatorDashboardPage() {
           </div>
 
           <div className="bg-white border border-[#E2E8E1] rounded-xl overflow-hidden">
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#E2E8E1]">
+            {/* Mobile & Tablet Card View */}
+            <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-4 md:p-4">
               {requests.map((r) => (
-                <div key={r.id} className="p-4 space-y-3">
+                <div key={r.id} className="p-4 space-y-3 md:border md:border-[#E2E8E1] md:rounded-xl md:bg-[#FAFBF9]/40">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-mono text-xs font-semibold text-[#17211B]">{r.ticketCode}</p>
@@ -1024,8 +863,8 @@ export function OperatorDashboardPage() {
               ))}
             </div>
 
-            {/* Desktop & Tablet Table View */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F1F6F2] border-b border-[#E2E8E1] text-xs font-semibold text-[#3F4E44]">
@@ -1123,10 +962,10 @@ export function OperatorDashboardPage() {
           </div>
 
           <div className="bg-white border border-[#E2E8E1] rounded-xl overflow-hidden">
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#E2E8E1]">
+            {/* Mobile & Tablet Card View */}
+            <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-4 md:p-4">
               {deposits.map((d) => (
-                <div key={d.id} className="p-4 space-y-3">
+                <div key={d.id} className="p-4 space-y-3 md:border md:border-[#E2E8E1] md:rounded-xl md:bg-[#FAFBF9]/40">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-mono text-xs font-semibold text-[#17211B]">{d.ticketCode}</p>
@@ -1177,8 +1016,8 @@ export function OperatorDashboardPage() {
               ))}
             </div>
 
-            {/* Desktop & Tablet Table View */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F1F6F2] border-b border-[#E2E8E1] text-xs font-semibold text-[#3F4E44]">
@@ -1254,7 +1093,7 @@ export function OperatorDashboardPage() {
 
           <form
             onSubmit={handleRecordDistribution}
-            className="bg-white border border-[#E2E8E1] rounded-xl p-6 space-y-4"
+            className="bg-white border border-[#E2E8E1] rounded-xl p-4 sm:p-6 space-y-4"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h2 className="font-display text-base font-semibold">Catat Penyaluran Baru</h2>
@@ -1333,10 +1172,10 @@ export function OperatorDashboardPage() {
           </form>
 
           <div className="bg-white border border-[#E2E8E1] rounded-xl overflow-hidden">
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#E2E8E1]">
+            {/* Mobile & Tablet Card View */}
+            <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-4 md:p-4">
               {distributions.map((d) => (
-                <div key={d.id} className="p-4 space-y-2">
+                <div key={d.id} className="p-4 space-y-2 md:border md:border-[#E2E8E1] md:rounded-xl md:bg-[#FAFBF9]/40">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-[#17211B]">{d.areaName}</p>
@@ -1356,8 +1195,8 @@ export function OperatorDashboardPage() {
               ))}
             </div>
 
-            {/* Desktop & Tablet Table View */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F1F6F2] border-b border-[#E2E8E1] text-xs font-semibold text-[#3F4E44]">
@@ -1420,10 +1259,10 @@ export function OperatorDashboardPage() {
           </div>
 
           <div className="bg-white border border-[#E2E8E1] rounded-xl overflow-hidden">
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#E2E8E1]">
+            {/* Mobile & Tablet Card View */}
+            <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-4 md:p-4">
               {transactions.map((t) => (
-                <div key={t.id} className="p-4 space-y-2">
+                <div key={t.id} className="p-4 space-y-2 md:border md:border-[#E2E8E1] md:rounded-xl md:bg-[#FAFBF9]/40">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-mono text-xs font-semibold text-[#17211B]">
@@ -1455,8 +1294,8 @@ export function OperatorDashboardPage() {
               ))}
             </div>
 
-            {/* Desktop & Tablet Table View */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F1F6F2] border-b border-[#E2E8E1] text-xs font-semibold text-[#3F4E44]">
@@ -1507,11 +1346,16 @@ export function OperatorDashboardPage() {
             onSubmit={handleStockAdjustSubmit}
             className="bg-white border border-[#E2E8E1] rounded-xl max-w-md w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-lg font-semibold">
                 Tambah / Penyesuaian Stok Eco-Enzyme
               </h3>
-              <button type="button" onClick={() => setShowStockAdjust(false)}>
+              <button
+                type="button"
+                onClick={() => setShowStockAdjust(false)}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-[#F1F6F2]"
+                aria-label="Tutup modal stok"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>

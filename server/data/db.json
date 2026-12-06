@@ -4,13 +4,14 @@
       "users": 3,
       "locationsOrContainers": 7,
       "environmentalAreas": 4,
-      "batches": 5,
+      "batches": 6,
       "wasteDeposits": 4,
       "citizenRequests": 5,
       "environmentalDistributions": 2,
       "inventoryTransactions": 4,
       "educationGuides": 7,
-      "auditLogs": 10
+      "auditLogs": 18,
+      "customTools": 1
     }
   },
   "users": [
@@ -34,7 +35,7 @@
       "role": "operator",
       "isActive": true,
       "createdAt": "2026-12-05T05:04:30.132Z",
-      "updatedAt": "2026-12-05T05:04:30.132Z"
+      "updatedAt": "2026-12-06T07:04:28.818Z"
     }
   ],
   "locationsOrContainers": [
@@ -151,7 +152,8 @@
       "status": "Sudah Dipanen",
       "notes": "Campuran kulit jeruk, kulit nanas, dan sisa sayuran hijau. Aroma asam segar.",
       "createdAt": "2026-08-31T04:09:40.108Z",
-      "updatedAt": "2026-12-01T04:09:40.108Z"
+      "updatedAt": "2026-12-01T04:09:40.108Z",
+      "barcode": "ECO-EE-2026-001"
     },
     {
       "id": 2,
@@ -169,7 +171,8 @@
       "status": "Siap Panen",
       "notes": "Sudah melewati 90 hari, pH terukur 3,6, siap disaring dan dibotolkan.",
       "createdAt": "2026-09-05T04:09:40.108Z",
-      "updatedAt": "2026-12-04T04:09:40.108Z"
+      "updatedAt": "2026-12-04T04:09:40.108Z",
+      "barcode": "ECO-EE-2026-002"
     },
     {
       "id": 3,
@@ -187,7 +190,8 @@
       "status": "Fermentasi",
       "notes": "Gas sudah stabil, pengadukan ringan dilakukan pada hari ke-30.",
       "createdAt": "2026-10-24T04:09:40.108Z",
-      "updatedAt": "2026-11-23T04:09:40.108Z"
+      "updatedAt": "2026-11-23T04:09:40.108Z",
+      "barcode": "ECO-EE-2026-003"
     },
     {
       "id": 4,
@@ -205,7 +209,27 @@
       "status": "Fermentasi",
       "notes": "Batch baru hasil setoran sampah dapur warga RW 01.",
       "createdAt": "2026-11-21T04:09:40.108Z",
-      "updatedAt": "2026-11-21T04:09:40.108Z"
+      "updatedAt": "2026-11-21T04:09:40.108Z",
+      "barcode": "ECO-EE-2026-004"
+    },
+    {
+      "id": 5,
+      "batchCode": "EE-2026-005",
+      "barcode": "ECO-EE-2026-005",
+      "locationId": 1,
+      "containerId": 4,
+      "operatorId": 2,
+      "organicWasteKg": 3,
+      "molassesKg": 1,
+      "waterLiters": 10,
+      "startDate": "2026-12-06",
+      "estimatedHarvestDate": "2027-03-06",
+      "actualHarvestDate": null,
+      "harvestVolumeLiters": null,
+      "status": "Fermentasi",
+      "notes": "",
+      "createdAt": "2026-12-06T07:47:03.730Z",
+      "updatedAt": "2026-12-06T07:47:03.730Z"
     }
   ],
   "wasteDeposits": [
@@ -547,6 +571,95 @@
       "entityId": "rere@i.n",
       "details": "Admin Utama berhasil masuk ke sistem.",
       "createdAt": "2026-12-05T06:01:39.440Z"
+    },
+    {
+      "id": 10,
+      "actorId": null,
+      "actorName": "Admin Utama",
+      "actorRole": "admin",
+      "action": "LOGIN",
+      "entityType": "auth",
+      "entityId": "dwiyanamardiansyah@gmail.com",
+      "details": "Admin Utama berhasil masuk ke sistem.",
+      "createdAt": "2026-12-06T06:59:10.721Z"
+    },
+    {
+      "id": 11,
+      "actorId": null,
+      "actorName": "Admin Utama",
+      "actorRole": "admin",
+      "action": "UPDATE_USER",
+      "entityType": "user",
+      "entityId": "2",
+      "details": "Memperbarui akun nimrah (Aktif: Tidak).",
+      "createdAt": "2026-12-06T07:04:25.681Z"
+    },
+    {
+      "id": 12,
+      "actorId": null,
+      "actorName": "Admin Utama",
+      "actorRole": "admin",
+      "action": "UPDATE_USER",
+      "entityType": "user",
+      "entityId": "2",
+      "details": "Memperbarui akun nimrah (Aktif: Ya).",
+      "createdAt": "2026-12-06T07:04:28.818Z"
+    },
+    {
+      "id": 13,
+      "actorId": null,
+      "actorName": "Admin Utama",
+      "actorRole": "admin",
+      "action": "LOGIN",
+      "entityType": "auth",
+      "entityId": "dwiyanamardiansyah@gmail.com",
+      "details": "Admin Utama berhasil masuk ke sistem.",
+      "createdAt": "2026-12-06T07:20:35.156Z"
+    },
+    {
+      "id": 14,
+      "actorId": 2,
+      "actorName": "nimrah",
+      "actorRole": "operator",
+      "action": "LOGIN",
+      "entityType": "auth",
+      "entityId": "nimrah@gmail.com",
+      "details": "Operator masuk ke dashboard.",
+      "createdAt": "2026-12-06T07:20:59.688Z"
+    },
+    {
+      "id": 15,
+      "actorId": null,
+      "actorName": "Admin Utama",
+      "actorRole": "admin",
+      "action": "LOGIN",
+      "entityType": "auth",
+      "entityId": "dwiyanamardiansyah@gmail.com",
+      "details": "Admin Utama berhasil masuk ke sistem.",
+      "createdAt": "2026-12-06T07:25:07.931Z"
+    },
+    {
+      "id": 16,
+      "actorId": 2,
+      "actorName": "nimrah",
+      "actorRole": "operator",
+      "action": "LOGIN",
+      "entityType": "auth",
+      "entityId": "nimrah@gmail.com",
+      "details": "Operator masuk ke dashboard.",
+      "createdAt": "2026-12-06T07:46:37.149Z"
+    },
+    {
+      "id": 17,
+      "actorId": 2,
+      "actorName": "nimrah",
+      "actorRole": "operator",
+      "action": "CREATE_BATCH",
+      "entityType": "batch",
+      "entityId": "EE-2026-005",
+      "details": "Membuat batch EE-2026-005 dengan barcode ECO-EE-2026-005 (3 kg sampah, 1 kg gula, 10 L air). Estimasi panen 2027-03-06.",
+      "createdAt": "2026-12-06T07:47:03.730Z"
     }
-  ]
+  ],
+  "customTools": []
 }

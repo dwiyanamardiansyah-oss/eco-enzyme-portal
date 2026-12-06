@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Search, Barcode, X } from 'lucide-react';
 import { api, extractErrorMessage, formatDateId, formatNumber } from '../lib/api';
 import { PublicLayout } from '../components/PublicLayout';
 import { StatusLabel } from '../components/StatusLabel';
+import { BarcodeSvg } from '../components/BarcodeSvg';
 import type { BatchItem, PublicSummary } from '../types';
 
 export function BatchesPage() {
@@ -13,6 +14,7 @@ export function BatchesPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [barcodeBatch, setBarcodeBatch] = useState<BatchItem | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -54,7 +56,7 @@ export function BatchesPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#17211B]">
@@ -67,7 +69,7 @@ export function BatchesPage() {
           </div>
           <Link
             to="/pengajuan"
-            className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white bg-[#166534] hover:bg-[#14532D] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="w-full md:w-auto inline-flex items-center justify-center px-4 min-h-[44px] text-sm font-semibold text-white bg-[#166534] hover:bg-[#14532D] rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             Ajukan Permintaan Stok
           </Link>
@@ -81,31 +83,39 @@ export function BatchesPage() {
 
         {/* Stock Overview Strip */}
         {summary && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#5A6B5F]">Total Stok Tersedia</span>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-3.5 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-[11px] sm:text-xs font-medium text-[#5A6B5F]">
+                  Stok Tersedia
+                </span>
                 <StatusLabel status={summary.stockStatus} />
               </div>
-              <p className="mt-2 font-mono text-2xl font-bold text-[#166534] tabular-nums">
-                {formatNumber(summary.availableStockLiters, 2)} Liter
+              <p className="mt-2 font-mono text-lg sm:text-2xl font-bold text-[#166534] tabular-nums">
+                {formatNumber(summary.availableStockLiters, 2)} L
               </p>
             </div>
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-5">
-              <span className="text-xs font-medium text-[#5A6B5F]">Dialokasikan untuk Warga</span>
-              <p className="mt-2 font-mono text-2xl font-bold text-[#17211B] tabular-nums">
-                {formatNumber(summary.totalCitizenFulfilledLiters, 2)} Liter
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-3.5 sm:p-5">
+              <span className="text-[11px] sm:text-xs font-medium text-[#5A6B5F]">
+                Alokasi Warga
+              </span>
+              <p className="mt-2 font-mono text-lg sm:text-2xl font-bold text-[#17211B] tabular-nums">
+                {formatNumber(summary.totalCitizenFulfilledLiters, 2)} L
               </p>
             </div>
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-5">
-              <span className="text-xs font-medium text-[#5A6B5F]">Penyaluran Lingkungan</span>
-              <p className="mt-2 font-mono text-2xl font-bold text-[#17211B] tabular-nums">
-                {formatNumber(summary.totalDistributedEnvLiters, 2)} Liter
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-3.5 sm:p-5">
+              <span className="text-[11px] sm:text-xs font-medium text-[#5A6B5F]">
+                Penyaluran Area
+              </span>
+              <p className="mt-2 font-mono text-lg sm:text-2xl font-bold text-[#17211B] tabular-nums">
+                {formatNumber(summary.totalDistributedEnvLiters, 2)} L
               </p>
             </div>
-            <div className="bg-white border border-[#E2E8E1] rounded-xl p-5">
-              <span className="text-xs font-medium text-[#5A6B5F]">Total Batch Terdaftar</span>
-              <p className="mt-2 font-mono text-2xl font-bold text-[#17211B] tabular-nums">
+            <div className="bg-white border border-[#E2E8E1] rounded-xl p-3.5 sm:p-5">
+              <span className="text-[11px] sm:text-xs font-medium text-[#5A6B5F]">
+                Total Batch
+              </span>
+              <p className="mt-2 font-mono text-lg sm:text-2xl font-bold text-[#17211B] tabular-nums">
                 {batches.length} Batch
               </p>
             </div>
@@ -113,14 +123,14 @@ export function BatchesPage() {
         )}
 
         {/* Filter & Search Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F1F6F2] border border-[#E2E8E1] rounded-lg">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 p-1 bg-[#F1F6F2] border border-[#E2E8E1] rounded-lg">
             {(['Semua', 'Fermentasi', 'Siap Panen', 'Sudah Dipanen'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setFilter(tab)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`px-3 min-h-[38px] text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                   filter === tab
                     ? 'bg-white text-[#166534] shadow-xs border border-[#E2E8E1]'
                     : 'text-[#47554B] hover:text-[#17211B]'
@@ -131,20 +141,20 @@ export function BatchesPage() {
             ))}
           </div>
 
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full md:w-72">
             <Search className="w-4 h-4 text-[#5A6B5F] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode batch atau lokasi..."
-              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-[#E2E8E1] rounded-lg focus:outline-none focus:border-[#166534]"
+              className="w-full pl-9 pr-3 min-h-[42px] text-sm bg-white border border-[#E2E8E1] rounded-lg focus:outline-none focus:border-[#166534]"
             />
           </div>
         </div>
 
-        {/* Mobile Batch Cards */}
-        <div className="md:hidden space-y-3">
+        {/* Mobile & Tablet Batch Cards */}
+        <div className="lg:hidden">
           {loading ? (
             <div className="bg-white border border-[#E2E8E1] rounded-xl p-6 text-center text-sm text-[#5A6B5F]">
               Memuat daftar batch fermentasi...
@@ -154,8 +164,9 @@ export function BatchesPage() {
               Tidak ada batch yang sesuai dengan pencarian atau filter.
             </div>
           ) : (
-            filtered.map((b) => (
-              <div key={b.id} className="bg-white border border-[#E2E8E1] rounded-xl p-4 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+              {filtered.map((b) => (
+              <div key={b.id} className="bg-white border border-[#E2E8E1] rounded-xl p-4 space-y-3 flex flex-col justify-between">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-mono font-semibold text-sm text-[#17211B] tabular-nums">
@@ -216,13 +227,28 @@ export function BatchesPage() {
                 )}
 
                 {b.notes && <p className="text-xs text-[#5A6B5F]">{b.notes}</p>}
+
+                <div className="pt-2 border-t border-[#E2E8E1] flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-[#5A6B5F]">
+                    {b.barcode || `ECO-${b.batchCode}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setBarcodeBatch(b)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#166534] bg-[#F1F6F2] border border-[#C5D3C4] rounded-lg"
+                  >
+                    <Barcode className="w-3.5 h-3.5" />
+                    <span>Lihat Barcode</span>
+                  </button>
+                </div>
               </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
 
-        {/* Tablet & Desktop Batches Table */}
-        <div className="hidden md:block bg-white border border-[#E2E8E1] rounded-xl overflow-hidden">
+        {/* Desktop Batches Table */}
+        <div className="hidden lg:block bg-white border border-[#E2E8E1] rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -234,18 +260,19 @@ export function BatchesPage() {
                   <th className="py-3.5 px-4">Estimasi Panen</th>
                   <th className="py-3.5 px-4">Hitung Mundur</th>
                   <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-4 text-right">Barcode</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8E1] text-sm">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-sm text-[#5A6B5F]">
+                    <td colSpan={8} className="py-10 text-center text-sm text-[#5A6B5F]">
                       Memuat daftar batch fermentasi...
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-sm text-[#5A6B5F]">
+                    <td colSpan={8} className="py-10 text-center text-sm text-[#5A6B5F]">
                       Tidak ada batch yang sesuai dengan pencarian atau filter.
                     </td>
                   </tr>
@@ -303,6 +330,16 @@ export function BatchesPage() {
                       <td className="py-4 px-4">
                         <StatusLabel status={b.status} />
                       </td>
+                      <td className="py-4 px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setBarcodeBatch(b)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#166534] bg-[#F1F6F2] hover:bg-[#DCFCE7] border border-[#C5D3C4] rounded-md"
+                        >
+                          <Barcode className="w-3.5 h-3.5" />
+                          <span>Lihat</span>
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -311,6 +348,36 @@ export function BatchesPage() {
           </div>
         </div>
       </div>
+
+      {barcodeBatch && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E2E8E1] rounded-xl max-w-md w-full p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8E1] pb-3">
+              <div>
+                <h3 className="font-display text-base font-semibold text-[#17211B]">
+                  Barcode Batch {barcodeBatch.batchCode}
+                </h3>
+                <p className="text-xs text-[#5A6B5F]">{barcodeBatch.locationName}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBarcodeBatch(null)}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-[#F1F6F2]"
+                aria-label="Tutup modal barcode"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex flex-col items-center justify-center py-2">
+              <BarcodeSvg
+                value={barcodeBatch.barcode || `ECO-${barcodeBatch.batchCode}`}
+                subtitle={`${barcodeBatch.containerName} · Est. Panen ${formatDateId(barcodeBatch.estimatedHarvestDate)}`}
+                showDownload
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </PublicLayout>
   );
 }

@@ -10,7 +10,6 @@ import { HomePage } from './pages/HomePage';
 import { BatchesPage } from './pages/BatchesPage';
 import { EducationCalculatorPage } from './pages/EducationCalculatorPage';
 import { SubmissionPage } from './pages/SubmissionPage';
-import { TicketStatusPage } from './pages/TicketStatusPage';
 import { LoginPage } from './pages/LoginPage';
 import { OperatorDashboardPage } from './pages/OperatorDashboardPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -42,7 +41,6 @@ export default function App() {
           <Route path="/batch" element={<BatchesPage />} />
           <Route path="/edukasi" element={<EducationCalculatorPage />} />
           <Route path="/pengajuan" element={<SubmissionPage />} />
-          <Route path="/cek-tiket" element={<TicketStatusPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route
             path="/operator"

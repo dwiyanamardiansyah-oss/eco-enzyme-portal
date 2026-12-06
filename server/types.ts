@@ -41,6 +41,7 @@ export type BatchStatus = 'Fermentasi' | 'Siap Panen' | 'Sudah Dipanen';
 export interface BatchRecord {
   id: number;
   batchCode: string;
+  barcode?: string;
   locationId: number;
   containerId: number;
   operatorId: number | null;
@@ -131,8 +132,21 @@ export interface EducationGuide {
   title: string;
   summary: string;
   content: string;
+  imageUrl?: string;
   sortOrder: number;
   isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomToolGuide {
+  id: number;
+  name: string;
+  category: string;
+  capacityOrSpec: string;
+  description: string;
+  imageDataUrl: string;
+  authorName: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -161,6 +175,7 @@ export interface DatabaseState {
       environmentalDistributions: number;
       inventoryTransactions: number;
       educationGuides: number;
+      customTools?: number;
       auditLogs: number;
     };
   };
@@ -173,5 +188,6 @@ export interface DatabaseState {
   environmentalDistributions: EnvironmentalDistribution[];
   inventoryTransactions: InventoryTransaction[];
   educationGuides: EducationGuide[];
+  customTools?: CustomToolGuide[];
   auditLogs: AuditLog[];
 }

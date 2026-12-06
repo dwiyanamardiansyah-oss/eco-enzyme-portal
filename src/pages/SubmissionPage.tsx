@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { CheckCircle2, Copy, Check } from 'lucide-react';
 import { api, extractErrorMessage, formatNumber } from '../lib/api';
 import { PublicLayout } from '../components/PublicLayout';
@@ -132,14 +131,14 @@ export function SubmissionPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
         <div className="space-y-2">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#17211B]">
             Layanan Pengajuan Warga
           </h1>
           <p className="text-sm text-[#47554B]">
-            Tidak perlu membuat akun. Setelah mengirim formulir, Anda akan mendapatkan kode tiket
-            unik untuk memantau proses melalui halaman Cek Tiket.
+            Tidak perlu membuat akun. Setelah mengirim formulir, Anda akan mendapatkan kode
+            referensi unik sebagai bukti pengajuan Anda.
           </p>
         </div>
 
@@ -191,7 +190,7 @@ export function SubmissionPage() {
 
             <div className="bg-white border border-[#E2E8E1] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <p className="text-xs text-[#5A6B5F]">Kode Tiket Anda (Simpan untuk pelacakan)</p>
+                <p className="text-xs text-[#5A6B5F]">Kode Pengajuan Anda (Simpan sebagai bukti)</p>
                 <p className="font-mono text-xl font-bold text-[#166534] tabular-nums mt-0.5">
                   {createdTicket.ticketCode}
                 </p>
@@ -205,12 +204,6 @@ export function SubmissionPage() {
                   {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copied ? 'Tersalin' : 'Salin Kode'}</span>
                 </button>
-                <Link
-                  to={`/cek-tiket?kode=${encodeURIComponent(createdTicket.ticketCode)}`}
-                  className="inline-flex items-center justify-center px-3.5 min-h-[40px] text-xs font-semibold text-white bg-[#166534] hover:bg-[#14532D] rounded-lg"
-                >
-                  Cek Status Sekarang
-                </Link>
               </div>
             </div>
           </div>
@@ -225,7 +218,7 @@ export function SubmissionPage() {
         {mode === 'request' ? (
           <form
             onSubmit={handleRequestSubmit}
-            className="bg-white border border-[#E2E8E1] rounded-xl p-6 sm:p-8 space-y-5"
+            className="bg-white border border-[#E2E8E1] rounded-xl p-4 sm:p-6 md:p-8 space-y-5"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#E2E8E1]">
               <div>
@@ -325,7 +318,7 @@ export function SubmissionPage() {
         ) : (
           <form
             onSubmit={handleDepositSubmit}
-            className="bg-white border border-[#E2E8E1] rounded-xl p-6 sm:p-8 space-y-5"
+            className="bg-white border border-[#E2E8E1] rounded-xl p-4 sm:p-6 md:p-8 space-y-5"
           >
             <div className="pb-4 border-b border-[#E2E8E1]">
               <h2 className="font-display text-lg font-semibold text-[#17211B]">

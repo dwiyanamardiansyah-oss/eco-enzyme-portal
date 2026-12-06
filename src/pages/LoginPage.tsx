@@ -35,7 +35,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (user) {
-      navigate(user.role === 'admin' ? '/admin' : '/operator', { replace: true });
+      navigate(user.role === 'admin' ? '/admin' : '/', { replace: true });
       return;
     }
 
@@ -88,7 +88,7 @@ export function LoginPage() {
         role: roleTab,
       });
       loginSuccess(res.data.token, res.data.user);
-      navigate(res.data.user.role === 'admin' ? '/admin' : '/operator', { replace: true });
+      navigate(res.data.user.role === 'admin' ? '/admin' : '/', { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -98,13 +98,13 @@ export function LoginPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-md mx-auto px-4 sm:px-6 py-12">
+      <div className="max-w-md mx-auto px-4 sm:px-6 py-6 sm:py-12">
         {loading ? (
-          <div className="bg-white border border-[#E2E8E1] rounded-xl p-8 text-center text-sm text-[#5A6B5F]">
+          <div className="bg-white border border-[#E2E8E1] rounded-xl p-6 sm:p-8 text-center text-sm text-[#5A6B5F]">
             Memeriksa status portal pengurus...
           </div>
         ) : status && !status.adminClaimed ? (
-          <div className="bg-white border border-[#E2E8E1] rounded-xl p-6 sm:p-8 space-y-6">
+          <div className="bg-white border border-[#E2E8E1] rounded-xl p-5 sm:p-8 space-y-5 sm:space-y-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-[#166534]">
                 <ShieldCheck className="w-5 h-5" />
@@ -187,7 +187,7 @@ export function LoginPage() {
             </form>
           </div>
         ) : (
-          <div className="bg-white border border-[#E2E8E1] rounded-xl p-6 sm:p-8 space-y-6">
+          <div className="bg-white border border-[#E2E8E1] rounded-xl p-5 sm:p-8 space-y-5 sm:space-y-6">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-[#166534]">
                 <KeyRound className="w-5 h-5" />
@@ -208,7 +208,7 @@ export function LoginPage() {
                   setRoleTab('operator');
                   setError('');
                 }}
-                className={`py-2 text-xs font-semibold rounded-md transition-colors ${
+                className={`min-h-[40px] py-2 text-xs font-semibold rounded-md transition-colors ${
                   roleTab === 'operator'
                     ? 'bg-white text-[#166534] border border-[#E2E8E1]'
                     : 'text-[#47554B] hover:text-[#17211B]'
@@ -222,7 +222,7 @@ export function LoginPage() {
                   setRoleTab('admin');
                   setError('');
                 }}
-                className={`py-2 text-xs font-semibold rounded-md transition-colors ${
+                className={`min-h-[40px] py-2 text-xs font-semibold rounded-md transition-colors ${
                   roleTab === 'admin'
                     ? 'bg-white text-[#166534] border border-[#E2E8E1]'
                     : 'text-[#47554B] hover:text-[#17211B]'

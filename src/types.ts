@@ -30,6 +30,7 @@ export interface PublicSummary {
 export interface BatchItem {
   id: number;
   batchCode: string;
+  barcode: string;
   locationId: number;
   containerId: number;
   locationName: string;
@@ -73,8 +74,21 @@ export interface EducationGuideItem {
   title: string;
   summary: string;
   content: string;
+  imageUrl?: string;
   sortOrder: number;
   isPublished: boolean;
+}
+
+export interface CustomToolItem {
+  id: number;
+  name: string;
+  category: string;
+  capacityOrSpec: string;
+  description: string;
+  imageDataUrl: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CitizenRequestItem {

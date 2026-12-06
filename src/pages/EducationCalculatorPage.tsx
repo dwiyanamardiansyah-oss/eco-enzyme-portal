@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, BookOpen, Sprout } from 'lucide-react';
 import { api, extractErrorMessage, formatDateId, formatNumber } from '../lib/api';
 import { PublicLayout } from '../components/PublicLayout';
+import { CustomToolsSection } from '../components/CustomToolsSection';
 import type { EducationGuideItem } from '../types';
 
 const IMG_SORTING = '/src/assets/images/edu_sorting_organics_1796443400609.jpg';
@@ -21,9 +22,9 @@ export function EducationCalculatorPage() {
     async function load() {
       try {
         setLoading(true);
-        const res = await api.get<{ guides: EducationGuideItem[] }>('/public/education');
+        const eduRes = await api.get<{ guides: EducationGuideItem[] }>('/public/education');
         if (!active) return;
-        setGuides(res.data.guides);
+        setGuides(eduRes.data.guides);
       } catch (err) {
         if (!active) return;
         setError(extractErrorMessage(err, 'Gagal memuat materi pusat edukasi.'));
@@ -68,7 +69,7 @@ export function EducationCalculatorPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-12">
         {/* Header */}
         <div className="max-w-3xl space-y-2">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#17211B]">
@@ -76,14 +77,14 @@ export function EducationCalculatorPage() {
           </h1>
           <p className="text-sm sm:text-base text-[#47554B]">
             Pelajari cara memilah sampah organik dapur, menghitung takaran bahan secara presisi,
-            merawat fermentasi 90 hari, hingga mengatasi kendala di lapangan.
+            mendokumentasikan alat eco-enzyme versi Anda sendiri, hingga merawat fermentasi 90 hari.
           </p>
         </div>
 
         {/* Interactive 3:1:10 Ratio Calculator */}
         <section
           id="kalkulator"
-          className="bg-white border border-[#E2E8E1] rounded-xl p-6 sm:p-8 space-y-6"
+          className="bg-white border border-[#E2E8E1] rounded-xl p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8E1] pb-5">
             <div className="flex items-center gap-3">
@@ -146,41 +147,58 @@ export function EducationCalculatorPage() {
               </p>
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 bg-[#F1F6F2] border border-[#E2E8E1] rounded-lg">
-                <p className="text-xs font-medium text-[#47554B]">Kebutuhan Gula Merah / Molase</p>
-                <p className="mt-1.5 font-mono text-2xl font-bold text-[#166534] tabular-nums">
+            <div className="lg:col-span-7 grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="p-3.5 sm:p-4 bg-[#F1F6F2] border border-[#E2E8E1] rounded-lg">
+                <p className="text-[11px] sm:text-xs font-medium text-[#47554B]">
+                  Gula Merah / Molase
+                </p>
+                <p className="mt-1.5 font-mono text-lg sm:text-2xl font-bold text-[#166534] tabular-nums">
                   {formatNumber(calc.molassesKg, 2)} kg
                 </p>
-                <p className="mt-1 text-xs text-[#5A6B5F]">Atau setara {formatNumber(calc.molassesKg * 1000, 0)} gram</p>
-              </div>
-
-              <div className="p-4 bg-[#F1F6F2] border border-[#E2E8E1] rounded-lg">
-                <p className="text-xs font-medium text-[#47554B]">Kebutuhan Air Bersih</p>
-                <p className="mt-1.5 font-mono text-2xl font-bold text-[#166534] tabular-nums">
-                  {formatNumber(calc.waterLiters, 2)} Liter
+                <p className="mt-1 text-[11px] sm:text-xs text-[#5A6B5F]">
+                  Setara {formatNumber(calc.molassesKg * 1000, 0)} gr
                 </p>
-                <p className="mt-1 text-xs text-[#5A6B5F]">Gunakan air sumur atau air PDAM endapan</p>
               </div>
 
-              <div className="p-4 bg-[#FAFBF9] border border-[#E2E8E1] rounded-lg">
-                <p className="text-xs font-medium text-[#47554B]">Saran Kapasitas Wadah Minimal</p>
-                <p className="mt-1.5 font-mono text-xl font-semibold text-[#17211B] tabular-nums">
-                  {formatNumber(calc.minContainerLiters, 1)} Liter
+              <div className="p-3.5 sm:p-4 bg-[#F1F6F2] border border-[#E2E8E1] rounded-lg">
+                <p className="text-[11px] sm:text-xs font-medium text-[#47554B]">
+                  Air Bersih
                 </p>
-                <p className="mt-1 text-xs text-[#5A6B5F]">Termasuk ruang kosong ±25% untuk gas</p>
+                <p className="mt-1.5 font-mono text-lg sm:text-2xl font-bold text-[#166534] tabular-nums">
+                  {formatNumber(calc.waterLiters, 2)} L
+                </p>
+                <p className="mt-1 text-[11px] sm:text-xs text-[#5A6B5F]">
+                  Air sumur / PDAM endapan
+                </p>
               </div>
 
-              <div className="p-4 bg-[#FAFBF9] border border-[#E2E8E1] rounded-lg">
-                <p className="text-xs font-medium text-[#47554B]">Estimasi Panen (+90 Hari)</p>
-                <p className="mt-1.5 font-mono text-xl font-semibold text-[#17211B] tabular-nums">
+              <div className="p-3.5 sm:p-4 bg-[#FAFBF9] border border-[#E2E8E1] rounded-lg">
+                <p className="text-[11px] sm:text-xs font-medium text-[#47554B]">
+                  Kapasitas Wadah Min.
+                </p>
+                <p className="mt-1.5 font-mono text-base sm:text-xl font-semibold text-[#17211B] tabular-nums">
+                  {formatNumber(calc.minContainerLiters, 1)} L
+                </p>
+                <p className="mt-1 text-[11px] sm:text-xs text-[#5A6B5F]">
+                  Termasuk ruang gas ±25%
+                </p>
+              </div>
+
+              <div className="p-3.5 sm:p-4 bg-[#FAFBF9] border border-[#E2E8E1] rounded-lg">
+                <p className="text-[11px] sm:text-xs font-medium text-[#47554B]">
+                  Estimasi Panen (+90 Hr)
+                </p>
+                <p className="mt-1.5 font-mono text-sm sm:text-xl font-semibold text-[#17211B] tabular-nums">
                   {formatDateId(calc.harvestDateIso)}
                 </p>
-                <p className="mt-1 text-xs text-[#5A6B5F]">Jika dimulai hari ini</p>
+                <p className="mt-1 text-[11px] sm:text-xs text-[#5A6B5F]">Jika dimulai hari ini</p>
               </div>
             </div>
           </div>
         </section>
+
+        {/* Custom Eco-Enzyme Tools Section */}
+        <CustomToolsSection />
 
         {/* Visual Editorial Break */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -278,21 +296,33 @@ export function EducationCalculatorPage() {
               {filteredGuides.map((guide, index) => (
                 <article
                   key={guide.id}
-                  className="bg-white border border-[#E2E8E1] rounded-xl p-6 space-y-3"
+                  className="bg-white border border-[#E2E8E1] rounded-xl overflow-hidden flex flex-col"
                 >
-                  <div className="text-xs text-[#5A6B5F] flex items-center gap-2">
-                    <span className="font-mono font-semibold text-[#166534]">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <span aria-hidden="true">&middot;</span>
-                    <span>{guide.category}</span>
-                  </div>
-                  <h3 className="font-display text-lg font-semibold text-[#17211B]">
-                    {guide.title}
-                  </h3>
-                  <p className="text-sm font-medium text-[#3F4E44]">{guide.summary}</p>
-                  <div className="pt-2 border-t border-[#E2E8E1] text-sm text-[#47554B] whitespace-pre-line leading-relaxed">
-                    {guide.content}
+                  {guide.imageUrl && (
+                    <div className="h-48 bg-[#F1F6F2] border-b border-[#E2E8E1]">
+                      <img
+                        src={guide.imageUrl}
+                        alt={guide.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6 space-y-3">
+                    <div className="text-xs text-[#5A6B5F] flex items-center gap-2">
+                      <span className="font-mono font-semibold text-[#166534]">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span aria-hidden="true">&middot;</span>
+                      <span>{guide.category}</span>
+                    </div>
+                    <h3 className="font-display text-lg font-semibold text-[#17211B]">
+                      {guide.title}
+                    </h3>
+                    <p className="text-sm font-medium text-[#3F4E44]">{guide.summary}</p>
+                    <div className="pt-2 border-t border-[#E2E8E1] text-sm text-[#47554B] whitespace-pre-line leading-relaxed">
+                      {guide.content}
+                    </div>
                   </div>
                 </article>
               ))}
